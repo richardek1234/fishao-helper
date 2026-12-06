@@ -32,7 +32,7 @@ if [ "$(git rev-parse --abbrev-ref HEAD)" != "main" ]; then
 fi
 if [ -n "$(git log origin/main..main --oneline 2>/dev/null)" ]; then
   if ! err=$(git push -q origin main 2>&1); then
-    log "push zlyhal, skúsim neskôr: $(echo "$err" | tail -1)"
+    log "push zlyhal, skúsim neskôr: $(echo "$err" | tr '\n' ' ')"
     exit 0
   fi
 fi
