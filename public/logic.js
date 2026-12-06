@@ -131,12 +131,20 @@ export function spotLabel(fish, loc, idx) {
   return s[0].startsWith('Zóna') ? `zóna ${s.map((x) => x.at(-1)).join(', ')}` : s.join(', ');
 }
 
+/** Oblasti predvolene zavreté – otvárajú sa ručne v profile. Má prednosť pred údajmi z wiki. */
+export const LOCK_OVERRIDES = {
+  104: { manual: true }, // Pyramid
+  108: { manual: true }, // Lost Valley
+  111: { manual: true }, // Pirate Cave
+};
+const lockOf = (loc) => LOCK_OVERRIDES[loc.id] ?? loc.lock;
+
 /** Má profil prístup do oblasti? Ručné nastavenie v profile má prednosť. */
 export function hasAccess(profile, loc, caught) {
   const manual = profile.areas?.[loc.id];
   if (typeof manual === 'boolean') return manual;
   if (loc.id === CLUB) return false; // klubové vody – zapína sa ručne v profile
-  const lock = loc.lock;
+  const lock = lockOf(loc);
   if (!lock) return true;
   if (lock.level) return (profile.level ?? 1) >= lock.level;
   if (lock.fish) return caught.has(lock.fish);
@@ -145,8 +153,9 @@ export function hasAccess(profile, loc, caught) {
 
 export function lockText(loc, idx) {
   if (loc.id === CLUB) return 'len pre členov klubu';
-  const lock = loc.lock;
+  const lock = lockOf(loc);
   if (!lock) return '';
+  if (lock.manual) return 'zapni v profile';
   if (lock.level) return `level ${lock.level}`;
   if (lock.fish) return `chyť ${idx.fishById.get(lock.fish)?.name ?? 'rybu'}`;
   return `${lock.coins} fishcoinov / ${lock.days} dní`;

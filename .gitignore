@@ -2,3 +2,5 @@ node_modules/
 # lokálny fishdex (osobné dáta) – nepublikuje sa
 /data/
 .DS_Store
+chrome-cdp-*/
+chrome-shot-*/

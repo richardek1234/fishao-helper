@@ -45,7 +45,12 @@ test('prístup do oblastí podľa levelu a ručné prepísanie', () => {
   assert.equal(L.hasAccess(p, loc(10), new Set()), false); // Marshville 120
   assert.equal(L.hasAccess(p, loc(11), new Set()), false); // Palm Island platený
   assert.equal(L.hasAccess({ ...p, areas: { 11: true } }, loc(11), new Set()), true);
-  assert.equal(L.hasAccess(p, loc(6), new Set([96])), true); // Sibiri po Golden Arowana
+  assert.equal(L.hasAccess(p, loc(6), new Set()), false); // Sibiri až po Golden Arowana
+  assert.equal(L.hasAccess(p, loc(6), new Set([96])), true);
+  assert.equal(L.hasAccess({ level: 500, areas: {} }, loc(104), new Set()), false); // Pyramid ručne
+  assert.equal(L.hasAccess({ level: 500, areas: {} }, loc(108), new Set()), false); // Lost Valley ručne
+  assert.equal(L.hasAccess(p, loc(111), new Set()), false); // Pirate Cave ručne
+  assert.equal(L.hasAccess({ ...p, areas: { 111: true } }, loc(111), new Set()), true);
 });
 
 test('spoty: mólo patrí Pinheira Beach, zóny Palm Islandu', () => {
