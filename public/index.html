@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fishao Helper</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎣</text></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="gated">
+  <header class="top">
+    <div class="brand">🎣 <b>Fishao Helper</b></div>
+    <nav id="tabs" class="tabs"></nav>
+    <div class="top-right">
+      <span id="clock" class="clock" title="Herný čas = UTC"></span>
+      <span id="auth" class="auth"></span>
+      <select id="profile-select" title="Profil hráča"></select>
+    </div>
+  </header>
+  <div id="progress" class="progress-strip"></div>
+  <main id="view"><p class="muted pad">Načítavam…</p></main>
+  <div id="modal" class="modal" hidden></div>
+  <div id="toast" class="toast" hidden></div>
+  <script type="module" src="sea.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

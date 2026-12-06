@@ -1,0 +1,12 @@
+{
+  "name": "fishao-helper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Osobná wiki + fishdex + profit radca pre FISHAO",
+  "scripts": {
+    "start": "node server.mjs",
+    "update-data": "node tools/update-data.mjs",
+    "test": "node --test"
+  }
+}

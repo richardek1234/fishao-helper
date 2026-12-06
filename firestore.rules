@@ -1,0 +1,11 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Každý hráč vidí a mení len svoj vlastný dokument s fishdexom.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid
+                         && (request.method == 'get' || request.method == 'delete'
+                             || request.resource.data.json.size() < 200000);
+    }
+  }
+}
