@@ -30,6 +30,7 @@ const ui = {
   dex: { q: '', rating: 0, area: '', bait: '', status: 'all', onlyNow: false, sort: 'name' },
   profit: { locked: false, noCoins: true, energy: false, size: 'avg', all: false },
   importMsg: '',
+  welcome: false,
 };
 
 /* ---------- profily + ukladanie ---------- */
@@ -69,9 +70,12 @@ async function onUser(u) {
       render();
       const remote = await S.loadCloud();
       if (remote) store = remote;
-      else {
+      // hráč s prázdnym fishdexom: raz ho pošleme rovno na profil s návodom, ako dostať fishdex z hry
+      const fresh = !profile().caught.length && !store.welcomed;
+      if (fresh) { store.welcomed = true; ui.tab = 'profile'; location.hash = 'profile'; ui.welcome = true; }
+      if (!remote || fresh) {
         await S.saveCloud(store);
-        toast(`Tvoj fishdex (${profile().caught.length} rýb) je nahraný do účtu ${u.email}.`);
+        if (!remote && !fresh) toast(`Tvoj fishdex (${profile().caught.length} rýb) je nahraný do účtu ${u.email}.`);
       }
       cloud = 'ok';
     } else {
@@ -407,7 +411,8 @@ function renderProfile() {
       <p class="muted small">Ostatné ryby s podmienkou (fosílie, ovocné kombá, chov) odomkneš v detaile ryby tlačidlom „Mám odomknutú“.</p>
 
       <h2>Hromadné označenie chytených</h2>
-      <p class="muted small">Vlož názvy rýb (každú na nový riadok alebo oddelené čiarkou) tak, ako ich máš vo Fishdexe v hre.</p>
+      <p class="muted small">Vlož názvy rýb (každú na nový riadok alebo oddelené čiarkou) tak, ako ich máš vo Fishdexe v hre.
+        <button class="link" data-act="welcome">Ako dostať zoznam z hry?</button></p>
       <textarea rows="5" id="import-names" placeholder="Achilles Tang&#10;African Butter Catfish&#10;Alpine Bullhead"></textarea>
       <p class="btns"><button class="btn primary" data-act="import-names">Označiť ako chytené</button>
       <button class="btn danger" data-act="clear-caught">Odznačiť všetko</button></p>
@@ -489,6 +494,26 @@ function renderModal(id) {
   </div>`;
 }
 
+const AI_PROMPT = `Vo videu scrollujem svoj Fishdex z hry FISHAO. Vypíš názvy všetkých rýb, ktoré mám CHYTENÉ – majú farebný obrázok a tmavý názov. Nechytené ryby (sivý obrázok a sivý názov) vynechaj. Názvy píš presne tak, ako sú v hre (po anglicky), každý na nový riadok, bez číslovania a bez akéhokoľvek ďalšieho textu. Prejdi celé video a žiadnu rybu nevynechaj.`;
+
+function renderWelcome() {
+  return `<div class="sheet welcome" role="dialog" aria-modal="true">
+    <button class="close" data-act="close" aria-label="Zavrieť">×</button>
+    <h2>🎣 Vitaj! Nahraj si svoj fishdex</h2>
+    <p>Aby ti appka ukazovala len ryby, ktoré ti ešte chýbajú, potrebuje vedieť, čo už máš chytené. Klikať stovky rýb ručne nemusíš – zvládneš to za pár minút:</p>
+    <ol class="steps">
+      <li><b>Nahraj si obrazovku.</b> V hre otvor Fishdex a spusti nahrávanie obrazovky. Pomaly prescrolluj celý zoznam od prvej ryby po poslednú, aby bol každý názov aspoň chvíľu čitateľný.</li>
+      <li><b>Daj video umelej inteligencii.</b> Nahraj ho do Gemini, ChatGPT alebo Claude – podľa toho, čo používaš a čo ti video prijme. Ak ti video nezoberie, pošli namiesto neho screenshoty Fishdexu.</li>
+      <li><b>Pošli k nemu túto správu:</b>
+        <blockquote id="ai-prompt">${esc(AI_PROMPT)}</blockquote>
+        <button class="btn" data-act="copy-prompt">📋 Skopírovať správu</button></li>
+      <li><b>Vlož zoznam sem.</b> Odpoveď skopíruj do poľa „Hromadné označenie chytených“ tu v Profile a klikni <b>Označiť ako chytené</b>. Appka ti napíše, koľko rýb rozpoznala a ktoré názvy nepozná – tie doklikáš vo Fishdexe.</li>
+    </ol>
+    <p class="muted small">Nezabudni si hore v Profile nastaviť aj svoj <b>level</b> a oblasti, kam sa dostaneš. Tento návod nájdeš kedykoľvek v Profile pod „Ako dostať zoznam z hry?“.</p>
+    <p class="btns"><button class="btn primary" data-act="welcome-go">Poďme na to</button></p>
+  </div>`;
+}
+
 /* ---------- render + udalosti ---------- */
 const VIEWS = { now: renderNow, dex: renderDex, profit: renderProfit, profile: renderProfile };
 let openFish = +location.hash.split('/')[1] || null; // napr. #dex/757 otvorí detail ryby
@@ -530,8 +555,8 @@ function render() {
 }
 function renderModalHost() {
   const el = $('#modal');
-  el.hidden = openFish == null;
-  el.innerHTML = openFish == null ? '' : renderModal(openFish);
+  el.hidden = openFish == null && !ui.welcome;
+  el.innerHTML = openFish != null ? renderModal(openFish) : ui.welcome ? renderWelcome() : '';
 }
 // prekreslenie po zmene dát bez straty pozície v posuvných zoznamoch
 function refresh() {
@@ -571,7 +596,10 @@ function toggleUnlocked(id, on) {
 }
 
 const actions = {
-  close: () => { openFish = null; renderModalHost(); },
+  close: () => { if (openFish != null) openFish = null; else ui.welcome = false; renderModalHost(); },
+  welcome: () => { ui.welcome = true; renderModalHost(); },
+  'welcome-go': () => { ui.welcome = false; renderModalHost(); const ta = $('#import-names'); ta?.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta?.focus({ preventScroll: true }); },
+  'copy-prompt': () => navigator.clipboard.writeText(AI_PROMPT).then(() => toast('Správa je skopírovaná.'), () => toast('Kopírovanie zlyhalo – označ text a skopíruj ho ručne.')),
   'sign-in': () => S.signIn().catch((e) => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast(`Prihlásenie zlyhalo: ${e.message}`); }),
   'sign-out': () => S.signOut(),
   'profit-all': () => { ui.profit.all = true; render(); },
@@ -632,7 +660,7 @@ document.addEventListener('click', (e) => {
   const fish = t.closest('[data-fish]');
   if (fish) { openFish = +fish.dataset.fish; renderModalHost(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && openFish != null) actions.close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && (openFish != null || ui.welcome)) actions.close(); });
 
 function onInput(e) {
   const t = e.target;

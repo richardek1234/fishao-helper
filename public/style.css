@@ -253,3 +253,9 @@ body.gated .top, body.gated .progress-strip { display: none; }
   .tbl th:first-child, .tbl td:first-child { display: none; }
   .gear-sum { margin-left: 0; }
 }
+
+/* uvítací návod pre nového hráča */
+.welcome h2 { margin: 0 40px 10px 0; }
+.steps { margin: 12px 0; padding-left: 22px; display: grid; gap: 12px; }
+.steps li::marker { font-weight: 700; color: #ffc247; }
+.steps blockquote { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border-left: 4px solid #ffc247; background: rgba(0, 0, 0, .28); font-size: .92em; user-select: all; }
