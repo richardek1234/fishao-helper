@@ -518,14 +518,26 @@ function renderWelcome() {
 const VIEWS = { now: renderNow, dex: renderDex, profit: renderProfit, profile: renderProfile };
 let openFish = +location.hash.split('/')[1] || null; // napr. #dex/757 otvorí detail ryby
 
+// Prehliadač vstavaný v appke (Messenger, Instagram, Discord…) – Google prihlásenie v ňom nefunguje.
+const UA = navigator.userAgent;
+const IN_APP = /FBAN|FBAV|FB_IAB|Instagram|Messenger|Line\/|TikTok|Snapchat|Discord|Twitter|; wv\)/i.test(UA)
+  || (/iPhone|iPad|iPod/.test(UA) && !/Safari\//.test(UA));
+let gateHelp = IN_APP;
+
 function renderGate() {
+  const help = `<div class="gate-help">
+      <b>${IN_APP ? '⚠️ Stránku máš otvorenú v prehliadači inej appky' : 'Prihlásenie nejde?'}</b>
+      <p>Prihlásenie cez Google funguje len v normálnom prehliadači (Safari, Chrome). Ak si odkaz otvoril z Messengera, Instagramu, Discordu a podobne, ťukni na ikonu kompasu alebo na ⋯ a zvoľ <b>Otvoriť v prehliadači</b> – alebo si odkaz skopíruj a vlož ho do Safari či Chrome.</p>
+      <button class="btn" data-act="copy-link">📋 Skopírovať odkaz</button>
+    </div>`;
   return `<div class="gate"><div class="gate-card">
     <div class="gate-logo">🎣</div>
     <h1>Fishao Helper</h1>
     <p>Tvoj osobný fishdex, ryby, ktoré práve berú, a najvýnosnejšie miesta na chytanie.</p>
     ${!authReady || cloud === 'loading'
       ? '<p class="muted">Načítavam…</p>'
-      : '<button class="btn primary big" data-act="sign-in">Prihlásiť sa cez Google</button><p class="muted small">Fishdex sa uloží k tvojmu účtu a nikto iný ho neuvidí.</p>'}
+      : '<button class="btn primary big" data-act="sign-in">Prihlásiť sa cez Google</button><p class="muted small">Fishdex sa uloží k tvojmu účtu a nikto iný ho neuvidí.</p>'
+        + (gateHelp ? help : '<button class="link" data-act="gate-help">Prihlásenie nejde?</button>')}
   </div></div>`;
 }
 
@@ -600,7 +612,14 @@ const actions = {
   welcome: () => { ui.welcome = true; renderModalHost(); },
   'welcome-go': () => { ui.welcome = false; renderModalHost(); const ta = $('#import-names'); ta?.scrollIntoView({ behavior: 'smooth', block: 'center' }); ta?.focus({ preventScroll: true }); },
   'copy-prompt': () => navigator.clipboard.writeText(AI_PROMPT).then(() => toast('Správa je skopírovaná.'), () => toast('Kopírovanie zlyhalo – označ text a skopíruj ho ručne.')),
-  'sign-in': () => S.signIn().catch((e) => { if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast(`Prihlásenie zlyhalo: ${e.message}`); }),
+  'sign-in': () => S.signIn().catch((e) => {
+    // zavreté či zlyhané okno: ukáž radu, ako stránku otvoriť v normálnom prehliadači
+    gateHelp = true;
+    if (e.code !== 'auth/popup-closed-by-user' && e.code !== 'auth/cancelled-popup-request') toast(`Prihlásenie zlyhalo: ${e.message}`);
+    render();
+  }),
+  'gate-help': () => { gateHelp = true; render(); },
+  'copy-link': () => navigator.clipboard.writeText(location.origin + location.pathname).then(() => toast('Odkaz je skopírovaný – vlož ho do Safari alebo Chrome.'), () => toast(`Skopíruj si ho ručne: ${location.origin + location.pathname}`)),
   'sign-out': () => S.signOut(),
   'profit-all': () => { ui.profit.all = true; render(); },
   'new-profile': () => {

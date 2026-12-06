@@ -259,3 +259,12 @@ body.gated .top, body.gated .progress-strip { display: none; }
 .steps { margin: 12px 0; padding-left: 22px; display: grid; gap: 12px; }
 .steps li::marker { font-weight: 700; color: #ffc247; }
 .steps blockquote { margin: 8px 0; padding: 10px 12px; border-radius: 10px; border-left: 4px solid #ffc247; background: rgba(0, 0, 0, .28); font-size: .92em; user-select: all; }
+.gate-help { margin-top: 14px; padding: 12px 14px; border-radius: 12px; text-align: left; background: rgba(255, 194, 71, .14); border: 2px solid rgba(255, 194, 71, .5); }
+.gate-help p { margin: 6px 0 10px; color: inherit; font-size: .92em; }
+@media (max-width: 520px) { .gate-card { padding: 26px 20px 22px; } }
+@media (max-width: 560px) {
+  .top { padding: 8px 12px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+  .tabs button { padding: 8px 2px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
+  .tabs button span { display: none; }
+}
