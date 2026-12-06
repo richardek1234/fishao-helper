@@ -1,6 +1,6 @@
 #!/bin/bash
 # Raz za herný deň (UTC, t. j. od 01:00 SEČ / 02:00 SELČ) stiahne ceny z marketu a pushne ich na GitHub,
-# kde sa stránka sama nasadí. Spúšťa ho launchd pri prihlásení a potom každých 30 minút;
+# kde sa stránka sama nasadí. Spúšťa ho launchd pri prihlásení a potom každé 3 minúty;
 # kým sa to v daný deň nepodarí (Mac bez internetu, wiki nedostupná), skúša to pri každom spustení znova.
 set -u
 export PATH="/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin"
