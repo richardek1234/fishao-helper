@@ -1,0 +1,2 @@
+# shell skripty musia mať LF aj na Windowse (inak ich bash nespustí)
+*.sh text eol=lf

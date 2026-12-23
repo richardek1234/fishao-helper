@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as L from '../public/logic.js';
 import { unflatten } from '../lib/devalue.mjs';
+import { sanitizeHtml } from '../lib/sanitize.mjs';
 
 const game = JSON.parse(fs.readFileSync(new URL('../public/data/game.json', import.meta.url)));
 const idx = L.buildIndex(game);
@@ -94,4 +95,52 @@ test('výbava: sila = priemer prútu a vlasca, špeciálne návnady', () => {
   assert.equal(L.rodCost(idx.rodById.get(3)).fb, 5);
   assert.equal(L.baitFor('monster', 90, idx).special, true);
   assert.ok(!L.baitFor('dough', 90, idx).special);
+});
+
+test('oblasti: klub má dva rybníky, Palm Island má zóny A–H', () => {
+  const names = idx.areas.map((a) => a.name);
+  assert.ok(!names.includes('Club area'));
+  const fresh = idx.areaByKey.get('112:fresh');
+  const salt = idx.areaByKey.get('112:salt');
+  const club = game.fish.filter((f) => f.locs.includes(112));
+  const nFresh = club.filter((f) => L.inArea(f, fresh, idx)).length;
+  const nSalt = club.filter((f) => L.inArea(f, salt, idx)).length;
+  assert.ok(nFresh > 0 && nSalt > 0);
+  assert.equal(nFresh + nSalt, club.length); // každá klubová ryba je práve v jednom rybníku
+  const palm = game.fish.filter((f) => f.locs.includes(11));
+  assert.equal(palm.filter((f) => L.inArea(f, idx.areaByKey.get('11'), idx)).length, palm.length);
+  assert.equal(idx.areas.filter((a) => a.sub).length, 8);
+  const zoneA = palm.filter((f) => L.inArea(f, idx.areaByKey.get('11:A'), idx));
+  assert.ok(zoneA.length > 0 && zoneA.length < palm.length);
+  assert.ok(zoneA.includes(palm.find((f) => !f.places.length))); // ryba bez zóny berie vo všetkých
+});
+
+test('sanitizeHtml: len bezpečné značky, odkazy na wiki a https', () => {
+  const out = sanitizeHtml('<p onclick="x()">a <b>b</b></p><script>alert(1)</script><img src=x onerror=y><a href="/wiki/missions">m</a><a href="javascript:alert(1)">j</a> 1 < 2');
+  assert.equal(out, '<p>a <b>b</b></p><a href="https://www.fishao.net/wiki/missions" target="_blank" rel="noopener">m</a><a>j</a> 1 &lt; 2');
+  assert.equal(sanitizeHtml('<td title="a>b">x</td>'), '<td>x</td>');
+});
+
+test('Lucky Raft: všetko okrem Barracudy je zamknuté, kým to hráč neodomkne ručne', () => {
+  const raft = game.fish.filter((f) => f.locs.includes(12));
+  const none = new Set();
+  const open = raft.filter((f) => L.isUnlocked(f, { level: 200 }, none, none));
+  assert.deepEqual(open.map((f) => f.name), ['Barracuda']);
+  const tuna = raft.find((f) => f.name === 'Yellowfin Tuna');
+  assert.equal(L.isUnlocked(tuna, {}, none, new Set([tuna.id])), true);
+  assert.equal(L.isUnlocked(tuna, {}, new Set([tuna.id]), none), true);
+});
+
+test('preklady stránky: cz a en majú rovnaké kľúče, sedia zástupné {n} a každý text z kódu má preklad', async () => {
+  const cz = (await import('../public/lang/cz.js')).default;
+  const en = (await import('../public/lang/en.js')).default;
+  assert.deepEqual(Object.keys(en), Object.keys(cz));
+  const slots = (s) => [...new Set(s.match(/\{\d\}/g) ?? [])].sort().join();
+  for (const d of [cz, en]) for (const [k, v] of Object.entries(d)) assert.equal(slots(v), slots(k), k);
+  // jednoduché tt('…') bez premenných sa dajú overiť priamo zo zdrojáku
+  for (const file of ['app.js', 'logic.js']) {
+    const src = fs.readFileSync(new URL(`../public/${file}`, import.meta.url), 'utf8');
+    for (const m of src.matchAll(/\btt\('((?:\\.|[^'\\])*)'\)/g)) assert.ok(m[1] in cz, `chýba preklad: ${m[1]}`);
+    for (const m of src.matchAll(/\btt`([^`$]*)`/g)) assert.ok(m[1] in cz, `chýba preklad: ${m[1]}`);
+  }
 });

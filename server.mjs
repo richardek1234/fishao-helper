@@ -2,7 +2,7 @@
 // Fishao Helper – lokálny vývojový server bez závislostí.
 //   node server.mjs            -> http://localhost:4747
 // Appka je čisto statická (public/) a rovnako beží na GitHub Pages. Server navyše:
-//   - /data/market.json vracia živé ceny z wiki (na Pages ich obnovuje GitHub Action)
+//   - /data/market.json vracia živé ceny a dnešného Herba z wiki (na Pages ich obnovuje GitHub Action)
 //   - /local-seed.json vracia data/profiles.json (lokálny fishdex, ktorý sa NEpublikuje)
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -35,7 +35,11 @@ async function liveMarket() {
     const r = await fetch(`${WIKI}/wiki/market/__data.json`);
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const { prices } = unflatten((await r.json()).nodes.at(-1).data);
-    market = { at: Date.now(), body: JSON.stringify({ prices, fetchedAt: new Date().toISOString() }) };
+    // dnešný Herb je na prehľade wiki; ak zlyhá, ceny sa vrátia bez neho
+    const herb = await fetch(`${WIKI}/wiki/__data.json`)
+      .then(async (h) => (h.ok ? unflatten((await h.json()).nodes.at(-1).data).herb ?? null : null))
+      .catch(() => null);
+    market = { at: Date.now(), body: JSON.stringify({ prices, herb, fetchedAt: new Date().toISOString() }) };
     return market.body;
   } catch {
     return market.body; // null -> použije sa statický súbor

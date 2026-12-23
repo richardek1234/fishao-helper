@@ -1,4 +1,5 @@
 // Čistá herná logika (bez DOM) – dá sa testovať v Node.
+import { tt, locale } from './i18n.js';
 // Herný čas FISHAO = UTC. Časy rýb ("14:00-22:00") aj sezóny ("07.01-09.30" = MM.DD) sú v UTC.
 
 const DOY = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
@@ -41,10 +42,10 @@ export const PLACE_NAMES = {
   EFPT_COOL_MOUNTAIN_RAFT: 'Plť',
   EFPT_SEAGULL_HARBOR_BOAT: 'Loď',
   EFPT_THOMBANI_TOWN_AFRICAN_LAKE: 'Africké jazero',
-  EFPT_LOST_VALLEY_POND_1: 'Jazierko 1',
-  EFPT_LOST_VALLEY_POND_2: 'Jazierko 2',
-  EFPT_CLUB_AREA_SALT: 'Slaná voda',
-  EFPT_CLUB_AREA_FRESH: 'Sladká voda',
+  EFPT_LOST_VALLEY_POND_1: 'Rybník 1',
+  EFPT_LOST_VALLEY_POND_2: 'Rybník 2',
+  EFPT_CLUB_AREA_SALT: 'Slaný rybník',
+  EFPT_CLUB_AREA_FRESH: 'Sladkovodný rybník',
 };
 const PLACE_LOCS = {
   EFPT_PANHEIRA_BEACH_JETTY: 3,
@@ -62,6 +63,7 @@ const ZONED_LOCS = new Set([11, 204]);
 export const TOURNAMENT_LOCS = new Set([201, 202, 203, 204]);
 export const BACKYARD = 300;
 export const CLUB = 112;
+export const PALM = 11;
 
 /** Dĺžka vlasca podľa levelu vlasca (1–20), v cm. */
 export const LINE_LENGTHS = [40, 50, 60, 70, 80, 90, 100, 125, 150, 175, 200, 250, 300, 400, 500, 750, 1000, 1250, 1500, 1750];
@@ -76,11 +78,14 @@ export function rodCost(rod) {
   return rod.fb > 0 ? { fb: rod.fb / rod.uses, fc: 0 } : { fb: 0, fc: rod.fc / rod.uses };
 }
 
+export const LUCKY_RAFT = 12;
+/** Ryby Lucky Raftu treba najprv vyhrať na kolese šťastia – okrem obyčajnej Barracudy (#75), tá je na prameni vždy. */
+export const raftLocked = (f) => f.locs.includes(LUCKY_RAFT) && f.id !== 75;
 export const hasRequirement = (f) =>
-  !!(f.clubPoints || f.clubPrice || f.collections.length || f.fruitCombos.length || f.breed);
+  !!(raftLocked(f) || f.clubPoints || f.clubPrice || f.collections.length || f.fruitCombos.length || f.breed);
 /**
  * Má hráč rybu odomknutú? Chytená alebo ručne označená = áno; klubové ryby za body
- * podľa bodov klubu v profile; ostatné podmienky (kolekcie, kombá, chov, fishcoiny) treba označiť ručne.
+ * podľa bodov klubu v profile; ostatné podmienky (kolekcie, kombá, chov, fishcoiny, Lucky Raft) treba označiť ručne.
  */
 export function isUnlocked(fish, profile, caught, unlocked) {
   if (!hasRequirement(fish) || caught.has(fish.id) || unlocked.has(fish.id)) return true;
@@ -108,7 +113,10 @@ export function buildIndex(game) {
   }
   const byName = new Map(game.fish.map((f) => [normName(f.name), f]));
   const rodById = new Map(game.rods.map((r) => [r.id, r]));
-  return { fishById, locById, placeLoc, baitsByCat, byName, rodById };
+  const baitById = new Map(game.baits.map((b) => [b.id, b]));
+  const areas = buildAreas(game);
+  const areaByKey = new Map(areas.map((a) => [a.key, a]));
+  return { fishById, locById, placeLoc, baitsByCat, byName, rodById, baitById, areas, areaByKey };
 }
 
 export const normName = (s) =>
@@ -124,12 +132,38 @@ export function spotsFor(fish, loc, idx) {
   return named.length ? named.map((p) => PLACE_NAMES[p]) : [''];
 }
 
+/**
+ * Oblasti tak, ako sa zobrazujú v appke. Klub je rozdelený na dva rybníky (ako na wiki),
+ * Palm Island má okrem celej oblasti aj zóny A–H. `spot` = miesto v rámci oblasti (viď spotsFor),
+ * `sub` = podoblasť (prístup sa riadi rodičovskou oblasťou `loc`).
+ */
+export function buildAreas(game) {
+  const out = [];
+  for (const l of game.locations) {
+    if (l.id === CLUB) {
+      out.push({ key: `${l.id}:fresh`, loc: l.id, name: 'Klub – sladkovodný rybník', spot: PLACE_NAMES.EFPT_CLUB_AREA_FRESH, sub: false, pond: true });
+      out.push({ key: `${l.id}:salt`, loc: l.id, name: 'Klub – slaný rybník', spot: PLACE_NAMES.EFPT_CLUB_AREA_SALT, sub: false, pond: true });
+      continue;
+    }
+    out.push({ key: String(l.id), loc: l.id, name: l.name, spot: '', sub: false });
+    if (l.id === PALM) for (const z of ZONES) out.push({ key: `${l.id}:${z}`, loc: l.id, name: `Palm Island ${z}`, spot: `Zóna ${z}`, sub: true, zone: z });
+  }
+  return out;
+}
+
+/** Berie ryba v danej (pod)oblasti? */
+export const inArea = (fish, area, idx) =>
+  fish.locs.includes(area.loc) && (!area.spot || spotsFor(fish, area.loc, idx).includes(area.spot));
+
 /** Krátky popis miesta pre zobrazenie pri rybe (všetkých 8 zón = nič). */
 export function spotLabel(fish, loc, idx) {
   const s = spotsFor(fish, loc, idx).filter(Boolean);
   if (!s.length || s.length === ZONES.length) return '';
-  return s[0].startsWith('Zóna') ? `zóna ${s.map((x) => x.at(-1)).join(', ')}` : s.join(', ');
+  return s[0].startsWith('Zóna') ? `${tt('zóna')} ${s.map((x) => x.at(-1)).join(', ')}` : s.map(spotName).join(', ');
 }
+
+/** Názov miesta v jazyku stránky (interné názvy miest sú slovenské). */
+export const spotName = (s) => (!s ? '' : s.startsWith('Zóna ') ? `${tt('Zóna')} ${s.at(-1)}` : tt(s));
 
 /** Oblasti predvolene zavreté – otvárajú sa ručne v profile. Má prednosť pred údajmi z wiki. */
 export const LOCK_OVERRIDES = {
@@ -151,14 +185,15 @@ export function hasAccess(profile, loc, caught) {
   return false; // platené oblasti (Palm Island) treba zapnúť ručne
 }
 
-export function lockText(loc, idx) {
-  if (loc.id === CLUB) return 'len pre členov klubu';
+export function lockText(loc, idx, nameOf = (f) => f.name) {
+  if (loc.id === CLUB) return tt('len pre členov klubu');
   const lock = lockOf(loc);
   if (!lock) return '';
-  if (lock.manual) return 'zapni v profile';
-  if (lock.level) return `level ${lock.level}`;
-  if (lock.fish) return `chyť ${idx.fishById.get(lock.fish)?.name ?? 'rybu'}`;
-  return `${lock.coins} fishcoinov / ${lock.days} dní`;
+  if (lock.manual) return tt('zapni v profile');
+  if (lock.level) return tt`úroveň ${lock.level}`;
+  const fish = lock.fish && idx.fishById.get(lock.fish);
+  if (lock.fish) return tt`chyť ${fish ? nameOf(fish) : tt('rybu')}`;
+  return tt`${lock.coins} fishcoins na ${lock.days} dní`;
 }
 
 /** Najlacnejšia návnada z kategórie, ktorú hráč s daným levelom môže kúpiť. */
@@ -227,5 +262,5 @@ export const fmtDuration = (min) => {
   const m = min % 60;
   return h >= 48 ? `${Math.round(h / 24)}d` : m ? `${h}h ${m}m` : `${h}h`;
 };
-export const oneIn = (chance) => (chance ? `1 z ${Number((1 / chance).toPrecision(2)).toLocaleString('sk')}` : '–');
-export const pct = (chance) => (chance < 1e-4 ? '<0,01 %' : `${Number((chance * 100).toPrecision(2)).toLocaleString('sk')} %`);
+export const oneIn = (chance) => (chance ? tt`1 z ${Number((1 / chance).toPrecision(2)).toLocaleString(locale())}` : '–');
+export const pct = (chance) => (chance < 1e-4 ? '<0,01 %' : `${Number((chance * 100).toPrecision(2)).toLocaleString(locale())} %`);

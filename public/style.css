@@ -268,3 +268,43 @@ body.gated .top, body.gated .progress-strip { display: none; }
   .tabs button { padding: 8px 2px; font-size: 12px; letter-spacing: 0; white-space: nowrap; }
   .tabs button span { display: none; }
 }
+
+/* ---------- Dashboard: Herb + chytené ryby ---------- */
+.herb { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 18px; border-radius: var(--radius); border: 3px solid #4a9a2e; background: linear-gradient(180deg, rgba(40, 70, 26, .92), rgba(24, 44, 16, .92)); box-shadow: 0 6px 18px rgba(0, 10, 25, .45); }
+.herb img { width: 110px; height: 62px; object-fit: contain; flex: none; cursor: pointer; filter: drop-shadow(0 3px 5px rgba(0, 0, 0, .55)); }
+.herb-main { min-width: 0; display: grid; gap: 3px; }
+.herb-label { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: #bfe8a6; }
+.herb-label span { text-transform: none; letter-spacing: 0; color: var(--muted); margin-left: 8px; }
+.herb-want { font-size: 18px; cursor: pointer; } .herb-want:hover b { color: var(--accent); }
+.herb-sub { display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: center; font-size: 13.5px; }
+/* „všetky ryby“: chytené sú zelené, nie priesvitné */
+.area-list .fish.caught { opacity: 1; background: linear-gradient(180deg, rgba(74, 154, 46, .34), rgba(42, 97, 23, .3)); }
+.area-list .fish.caught .f-name b { color: #b9eb9d; }
+.area-list .fish.caught.later { background: repeating-linear-gradient(135deg, rgba(74, 154, 46, .22) 0 10px, rgba(42, 97, 23, .16) 10px 20px); }
+.area-list .fish.caught.later .f-name { color: #9cc48a; }
+
+/* ---------- Profil: výbava + podoblasti ---------- */
+.field select { flex: 1; min-width: 0; }
+.area.sub { cursor: default; padding: 3px 0; border-top: 0; font-size: 13.5px; }
+.area.sub .area-name { padding-left: 14px; color: var(--muted); }
+
+/* ---------- Návody ---------- */
+.guide-nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 20px 0 14px; }
+.guide-nav button { cursor: pointer; padding: 6px 14px; border-radius: 999px; font: inherit; font-weight: 700; color: #e8d9bf; background: rgba(20, 12, 6, .78); border: 2px solid #8a5a2c; box-shadow: 0 3px 8px rgba(0, 10, 25, .4); }
+.guide-nav button:hover { border-color: #f0b46a; color: #fff; }
+.guide-nav button.active { color: #fff; background: linear-gradient(180deg, #7ccc4f, #4a9a2e); border-color: #2a6117; }
+.guide { max-width: 980px; padding: 18px 24px 20px; overflow-x: auto; }
+.guide h2 { margin-top: 26px; }
+.guide table { border-collapse: collapse; margin: 10px 0 16px; font-size: 14px; }
+.guide th, .guide td { padding: 6px 12px; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
+.guide thead th { border-top: 0; color: var(--accent); white-space: nowrap; }
+.guide li { margin: 4px 0; }
+.club-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 3px 12px; font-size: 13.5px; max-height: 300px; overflow: auto; margin-bottom: 10px; padding-right: 4px; }
+.club-fish { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.club-fish:hover { color: var(--accent); }
+.club-fish.locked { color: #9a8468; } .club-fish.open { color: var(--ok); } .club-fish.got { color: var(--muted); }
+
+/* ---------- prepínač jazyka ---------- */
+.lang { display: inline-flex; gap: 6px; }
+.lang select { padding: 4px 6px; border-radius: 999px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.gate-lang { display: flex; justify-content: flex-end; margin-bottom: 6px; }
